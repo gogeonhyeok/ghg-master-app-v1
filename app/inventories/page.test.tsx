@@ -3,7 +3,7 @@ jest.mock("./InventoryForm", () => function MockInventoryForm() {
   return <div data-testid="inventory-form">Inventory form</div>;
 });
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { getInventories } from "./data";
 import InventoriesPage from "./page";
 
@@ -27,8 +27,12 @@ test("renders inventory data and timestamps", async () => {
     photo: "https://vffz3e1r44.execute-api.ap-southeast-1.amazonaws.com/photos/507f1f77bcf86cd799439011",
   }]);
   render(await InventoriesPage());
-  expect(screen.getByRole("heading", { name: "Camera" })).toBeInTheDocument();
-  expect(screen.getByText("Studio kit")).toBeInTheDocument();
+  const records = within(screen.getByRole("region", { name: "Inventory records" }));
+  const products = within(screen.getByRole("region", { name: "Cold outside. Good finds inside." }));
+  expect(records.getByRole("heading", { name: "Camera" })).toBeInTheDocument();
+  expect(records.getByText("Studio kit")).toBeInTheDocument();
+  expect(products.getByRole("heading", { name: "Camera" })).toBeInTheDocument();
+  expect(products.getByRole("img", { name: "Camera" })).toHaveAttribute("src", "https://vffz3e1r44.execute-api.ap-southeast-1.amazonaws.com/photos/507f1f77bcf86cd799439011");
   expect(screen.getByText("1 item")).toBeInTheDocument();
   expect(screen.getByRole("img", { name: "Photo of Camera" })).toHaveAttribute(
     "src", "https://vffz3e1r44.execute-api.ap-southeast-1.amazonaws.com/photos/507f1f77bcf86cd799439011",

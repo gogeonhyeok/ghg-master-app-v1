@@ -37,7 +37,7 @@ export function InventoryThemeToggle() {
   const { dark, toggle } = useContext(ThemeContext);
 
   return (
-    <button type="button" className={styles.themeToggle} onClick={toggle} aria-label="Dark mode" aria-pressed={dark}>
+    <button type="button" className={styles.themeToggle} onClick={toggle} aria-label={`Switch to ${dark ? "light" : "dark"} mode`}>
       <span aria-hidden="true">{dark ? "☀" : "☾"}</span>
       {dark ? "Light mode" : "Dark mode"}
     </button>

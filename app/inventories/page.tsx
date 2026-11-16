@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import InventoryForm from "./InventoryForm";
+import InventoryProducts from "./InventoryProducts";
 import InventoryTheme, { InventoryThemeToggle } from "./InventoryTheme";
 import { getInventories } from "./data";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "Inventories | Go Gun Hyuk",
-  description: "Create and browse inventory records stored in MongoDB.",
+  description: "Browse a winter-inspired product collection and manage your inventory records.",
 };
 
 export const runtime = "nodejs";
@@ -50,6 +51,8 @@ export default async function InventoriesPage() {
           <h1>Inventories</h1>
           <p className={styles.intro}>Browse and manage your inventory.</p>
         </header>
+
+        <InventoryProducts inventories={inventories} unavailable={unavailable} />
 
         <section className={styles.collection} aria-labelledby="inventory-list-title">
           <div className={styles.sectionHeading}>
