@@ -2,6 +2,10 @@
 import { afterEach, beforeEach, expect, test } from "@jest/globals";
 import Stripe from "stripe";
 import { GET, POST } from "./route";
+import { getInventory } from "../../../../inventories/data";
+import { productPreview } from "../../../../inventories/product-preview";
+
+jest.mock("../../../../inventories/data", () => ({ getInventory: jest.fn() }));
 
 declare const jest: typeof import("@jest/globals").jest;
 const createIntent = jest.fn<(params: Stripe.PaymentIntentCreateParams) => Promise<Partial<Stripe.PaymentIntent>>>();
@@ -130,4 +134,53 @@ test("handles Stripe failures and invalid intent responses without exposing secr
   }
   retrieveIntent.mockRejectedValueOnce(new Error("Private Stripe details"));
   expect((await POST(post("status", { clientSecret: secret }), context("status"))).status).toBe(503);
+});
+
+const productId = "507f1f77bcf86cd799439011";
+const product = { id: productId, name: "Camera", description: "Studio kit", photo: "", createdDate: "", updatedDate: "" };
+const pricing = productPreview(productId);
+const productIntent = { ...intent, amount: pricing.amount, currency: pricing.currency, metadata: { checkout: "inventory-product", productId } };
+
+test("looks up an inventory and creates its exact server-priced ruble intent", async () => {
+  // The standalone workspace's configured demo price does not price products.
+  process.env.STRIPE_DEMO_AMOUNT = "invalid";
+  expect((await GET(new Request("http://localhost:3000/api/payments/stripe/config"), context("config"))).status).toBe(200);
+  jest.mocked(getInventory).mockResolvedValueOnce(product);
+  createIntent.mockResolvedValueOnce(productIntent);
+  const result = await POST(post("intents", { productId }), context("intents"));
+  expect(result.status).toBe(200);
+  expect(getInventory).toHaveBeenCalledWith(productId);
+  expect(createIntent).toHaveBeenCalledWith({ amount: pricing.amount, currency: "rub", allowed_payment_method_types: ["card"], metadata: { checkout: "inventory-product", productId }, description: "SEVER · Camera" });
+  expect(await result.json()).toEqual({ id: intent.id, clientSecret: secret, amount: pricing.amount, currency: "rub", productId });
+});
+
+test("rejects product price tampering, invalid IDs, and removed products before contacting Stripe", async () => {
+  for (const body of [{ productId, amount: 1 }, { productId, currency: "sgd" }, { productId, quantity: 100 }, { productId: "invalid" }, { productId: null }]) {
+    expect((await POST(post("intents", body), context("intents"))).status).toBe(400);
+  }
+  jest.mocked(getInventory).mockResolvedValueOnce(null);
+  const missing = await POST(post("intents", { productId }), context("intents"));
+  expect(missing.status).toBe(404);
+  expect(Stripe).not.toHaveBeenCalled();
+});
+
+test("verifies a product payment only for its matching product and client secret", async () => {
+  retrieveIntent.mockResolvedValue(productIntent);
+  const result = await POST(post("status", { clientSecret: secret, productId }), context("status"));
+  expect(result.status).toBe(200);
+  expect(await result.json()).toEqual({ id: intent.id, status: "succeeded", amount: pricing.amount, currency: "rub" });
+  expect((await POST(post("status", { clientSecret: secret, productId: "507f1f77bcf86cd799439012" }), context("status"))).status).toBe(404);
+  expect((await POST(post("status", { clientSecret: secret }), context("status"))).status).toBe(404);
+  retrieveIntent.mockResolvedValueOnce(intent);
+  expect((await POST(post("status", { clientSecret: secret, productId }), context("status"))).status).toBe(404);
+});
+
+test("does not expose database failures or accept a mismatched product price from Stripe", async () => {
+  jest.mocked(getInventory).mockRejectedValueOnce(new Error("Private database details"));
+  const failed = await POST(post("intents", { productId }), context("intents"));
+  expect(failed.status).toBe(503);
+  expect(await failed.json()).toEqual({ error: "The payment service is unavailable. Please try again shortly." });
+  jest.mocked(getInventory).mockResolvedValueOnce(product);
+  createIntent.mockResolvedValueOnce({ ...productIntent, amount: 1 });
+  expect((await POST(post("intents", { productId }), context("intents"))).status).toBe(503);
 });

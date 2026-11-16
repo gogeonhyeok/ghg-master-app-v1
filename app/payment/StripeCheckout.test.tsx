@@ -270,3 +270,36 @@ test("a status outage after wallet confirmation does not report a wallet decline
   expect(pay).toBeDisabled();
   expect(screen.getByRole("button", { name: "Check payment status" })).toBeEnabled();
 });
+
+test("buys a specific product and verifies its payment using the same product ID", async () => {
+  const product = { id: "507f1f77bcf86cd799439011", name: "Camera", amount: 199000, currency: "rub" };
+  global.fetch = jest.fn<typeof fetch>()
+    .mockResolvedValueOnce(response({ publishableKey: "pk_test_demo" }))
+    .mockResolvedValueOnce(response({ ...intent, amount: product.amount, currency: "rub", productId: product.id }))
+    .mockResolvedValueOnce(response({ id: intent.id, status: "succeeded", amount: product.amount, currency: "rub" }));
+  render(<StripeCheckout dark product={product} />);
+  expect(screen.getByText("No real charge or order fulfillment.", { exact: false })).toBeInTheDocument();
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Buy with Stripe · test mode" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Enter test card" }));
+  expect(fetch).toHaveBeenNthCalledWith(2, "/api/payments/stripe/intents", expect.objectContaining({ body: JSON.stringify({ productId: product.id }) }));
+  expect(screen.getByRole("heading", { name: "Camera × 1" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Pay RUB.*in test mode/ }));
+  expect(await screen.findByText("Test payment successful.")).toBeInTheDocument();
+  expect(fetch).toHaveBeenLastCalledWith("/api/payments/stripe/status", expect.objectContaining({ body: JSON.stringify({ clientSecret: intent.clientSecret, productId: product.id }) }));
+});
+
+test.each([
+  { amount: 1, currency: "rub", productId: "507f1f77bcf86cd799439011" },
+  { amount: 199000, currency: "sgd", productId: "507f1f77bcf86cd799439011" },
+  { amount: 199000, currency: "rub", productId: "507f1f77bcf86cd799439012" },
+])("refuses to mount checkout for a mismatched product intent: %o", async (changed) => {
+  global.fetch = jest.fn<typeof fetch>()
+    .mockResolvedValueOnce(response({ publishableKey: "pk_test_demo" }))
+    .mockResolvedValueOnce(response({ ...intent, ...changed }));
+  render(<StripeCheckout dark={false} product={{ id: "507f1f77bcf86cd799439011", name: "Camera", amount: 199000, currency: "rub" }} />);
+  fireEvent.click(screen.getByRole("button", { name: "Buy with Stripe · test mode" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("invalid checkout");
+  expect(screen.queryByRole("button", { name: "Enter test card" })).not.toBeInTheDocument();
+  expect(confirmPayment).not.toHaveBeenCalled();
+});

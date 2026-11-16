@@ -8,6 +8,7 @@ import styles from "./page.module.css";
 
 type Intent = { id: string; clientSecret: string; amount: number; currency: string };
 type Session = { stripe: Stripe; intent: Intent };
+export type CheckoutProduct = { id: string; name: string; amount: number; currency: string };
 
 async function paymentRequest(action: string, body?: object) {
   const response = await fetch(`/api/payments/stripe/${action}`, {
@@ -39,7 +40,7 @@ function appearance(dark: boolean): Appearance {
   };
 }
 
-export default function StripeCheckout({ dark }: { dark: boolean }) {
+export default function StripeCheckout({ dark, product }: { dark: boolean; product?: CheckoutProduct }) {
   const [session, setSession] = useState<Session | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -63,11 +64,12 @@ export default function StripeCheckout({ dark }: { dark: boolean }) {
       // Load Stripe only when requested, before creating a server-priced intent.
       const stripe = await loadStripe(config.publishableKey);
       if (!stripe) throw new Error("Stripe could not load. Check your connection and try again.");
-      const intent = await paymentRequest("intents", {});
+      const intent = await paymentRequest("intents", product ? { productId: product.id } : {});
       if (typeof intent.id !== "string" || !/^pi_[A-Za-z0-9]+$/.test(intent.id) ||
           typeof intent.clientSecret !== "string" || !intent.clientSecret.startsWith(`${intent.id}_secret_`) ||
           typeof intent.amount !== "number" || !Number.isSafeInteger(intent.amount) || intent.amount < 50 ||
-          intent.currency !== "sgd") {
+          intent.currency !== (product?.currency ?? "sgd") ||
+          (product && (intent.productId !== product.id || intent.amount !== product.amount))) {
         throw new Error("The payment server returned an invalid checkout. Please try again later.");
       }
       setSession({ stripe, intent: intent as Intent });
@@ -77,6 +79,27 @@ export default function StripeCheckout({ dark }: { dark: boolean }) {
       startingRef.current = false;
       setStarting(false);
     }
+  }
+
+  if (product) {
+    return (
+      <section id="buy-product" className={styles.embeddedCheckout} data-theme={dark ? "dark" : "light"} aria-labelledby="buy-product-title">
+        <div className={styles.stripeIdentity}><span className={styles.stripeWordmark}>stripe</span><span className={styles.sandboxBadge}>Sandbox</span></div>
+        <h2 id="buy-product-title">Make it your next find.</h2>
+        <p className={styles.embeddedHint}>One {product.name}. A test purchase at the listed price.</p>
+        {session ? (
+          <Elements stripe={session.stripe} options={options}>
+            <CheckoutForm intent={session.intent} product={product} onReset={() => setSession(null)} />
+          </Elements>
+        ) : (
+          <div aria-busy={starting}>
+            <button className={styles.stripePrimary} type="button" disabled={starting} onClick={startPayment}>{starting ? "Preparing checkout…" : "Buy with Stripe · test mode"}</button>
+            {error && <p className={styles.stripeError} role="alert">{error}</p>}
+          </div>
+        )}
+        <p className={styles.stripeFinePrint}>Test card: 4242 4242 4242 4242 · Any future expiry and three-digit CVC.<br />No real charge or order fulfillment.</p>
+      </section>
+    );
   }
 
   return (
@@ -114,7 +137,7 @@ export default function StripeCheckout({ dark }: { dark: boolean }) {
   );
 }
 
-function CheckoutForm({ intent, onReset }: { intent: Intent; onReset: () => void }) {
+function CheckoutForm({ intent, onReset, product }: { intent: Intent; onReset: () => void; product?: CheckoutProduct }) {
   const stripe = useStripe();
   const elements = useElements();
   const [ready, setReady] = useState(false);
@@ -155,7 +178,7 @@ function CheckoutForm({ intent, onReset }: { intent: Intent; onReset: () => void
   }
 
   async function readStatus() {
-    const result = await paymentRequest("status", { clientSecret: intent.clientSecret });
+    const result = await paymentRequest("status", { clientSecret: intent.clientSecret, ...(product ? { productId: product.id } : {}) });
     const knownStatuses = ["succeeded", "processing", "requires_payment_method", "requires_confirmation", "requires_action", "requires_capture", "canceled"];
     if (result.id !== intent.id || result.amount !== intent.amount || result.currency !== intent.currency ||
         typeof result.status !== "string" || !knownStatuses.includes(result.status)) {
@@ -235,7 +258,7 @@ function CheckoutForm({ intent, onReset }: { intent: Intent; onReset: () => void
 
   return (
     <form onSubmit={submit} className={styles.stripeForm} aria-busy={busy}>
-      <div className={styles.stripeSummary}><div><p className={styles.eyebrow}>Sandbox payment</p><h2>Demo purchase</h2></div><strong>{amount}</strong></div>
+      <div className={styles.stripeSummary}><div><p className={styles.eyebrow}>Sandbox payment</p>{product ? <h3>{product.name} × 1</h3> : <h2>Demo purchase</h2>}</div><strong>{amount}</strong></div>
       {!settled && <>
         <div className={styles.stripeWallets} aria-label="Express wallet checkout" aria-disabled={busy || confirmationSent}>
           {walletsAvailable && <p className={styles.stripeWalletLabel}>Pay with your wallet</p>}

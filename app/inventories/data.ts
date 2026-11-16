@@ -53,44 +53,59 @@ export async function getInventoriesDatabase(): Promise<Db> {
   return (await mongoGlobal.inventoriesMongo).db(INVENTORIES_DATABASE);
 }
 
+// Reuse the lightweight list projection for detail pages; photos remain URLs.
+const inventoryProjection = {
+  name: 1, description: 1, createdDate: 1, updatedDate: 1,
+  photoUrl: { $cond: [
+    { $eq: [{ $type: "$photo" }, "string"] },
+    { $cond: [{ $regexMatch: { input: "$photo", regex: "^https://" } }, "$photo", ""] },
+    "",
+  ] },
+  hasPhoto: { $and: [
+    { $in: [{ $type: "$photo" }, ["binData", "string"]] },
+    { $ne: ["$photo", ""] },
+  ] },
+};
+
 export async function getInventories(): Promise<Inventory[]> {
   const database = await getInventoriesDatabase();
   const documents = await database
     .collection<InventoryDocument>(INVENTORIES_COLLECTION)
     .find({}, {
       // Return URLs for S3 photos without loading binary or legacy Base64 bytes with the list.
-      projection: {
-        name: 1, description: 1, createdDate: 1, updatedDate: 1,
-        photoUrl: { $cond: [
-          { $eq: [{ $type: "$photo" }, "string"] },
-          { $cond: [{ $regexMatch: { input: "$photo", regex: "^https://" } }, "$photo", ""] },
-          "",
-        ] },
-        hasPhoto: { $and: [
-          { $in: [{ $type: "$photo" }, ["binData", "string"]] },
-          { $ne: ["$photo", ""] },
-        ] },
-      },
+      projection: inventoryProjection,
     })
     .sort({ updatedDate: -1, _id: -1 })
     .limit(100)
     .maxTimeMS(5000)
     .toArray();
 
-  return documents.map((document) => {
-    const photo = document.photoUrl || (document.hasPhoto
-      ? `/inventories/${encodeURIComponent(String(document._id))}/photo`
-      : "");
+  return documents.map(toInventory);
+}
 
-    return {
-      id: String(document._id),
-      name: typeof document.name === "string" && document.name.trim() ? document.name : "Unnamed inventory",
-      description: typeof document.description === "string" ? document.description : "",
-      createdDate: toIsoDate(document.createdDate),
-      updatedDate: toIsoDate(document.updatedDate),
-      photo,
-    };
-  });
+export async function getInventory(id: string): Promise<Inventory | null> {
+  if (!/^[a-f\d]{24}$/i.test(id)) return null;
+  const database = await getInventoriesDatabase();
+  const document = await database.collection<InventoryDocument>(INVENTORIES_COLLECTION).findOne(
+    { _id: new ObjectId(id) },
+    { projection: inventoryProjection, maxTimeMS: 5000 },
+  );
+  return document ? toInventory(document) : null;
+}
+
+function toInventory(document: InventoryDocument & { _id: unknown }): Inventory {
+  const photo = document.photoUrl || (document.hasPhoto
+    ? `/inventories/${encodeURIComponent(String(document._id))}/photo`
+    : "");
+
+  return {
+    id: String(document._id),
+    name: typeof document.name === "string" && document.name.trim() ? document.name : "Unnamed inventory",
+    description: typeof document.description === "string" ? document.description : "",
+    createdDate: toIsoDate(document.createdDate),
+    updatedDate: toIsoDate(document.updatedDate),
+    photo,
+  };
 }
 
 export async function getInventoryPhoto(id: string): Promise<{ bytes: Uint8Array; contentType: string } | null> {

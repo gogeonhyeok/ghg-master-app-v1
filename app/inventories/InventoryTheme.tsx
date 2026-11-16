@@ -5,6 +5,10 @@ import styles from "./page.module.css";
 
 const ThemeContext = createContext({ dark: true, toggle: () => {} });
 
+export function useInventoryTheme() {
+  return useContext(ThemeContext);
+}
+
 export default function InventoryTheme({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(true);
 

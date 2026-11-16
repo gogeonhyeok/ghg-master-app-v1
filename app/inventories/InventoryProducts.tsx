@@ -2,24 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { formatProductPrice, productPreview } from "./product-preview";
 import type { Inventory } from "./types";
 import styles from "./InventoryProducts.module.css";
-
-const rubles = new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "RUB", maximumFractionDigits: 0,
-});
-
-// Stable display-only merchandising. Nothing is written to inventory records.
-function productPreview(id: string) {
-  const seed = Array.from(id).reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 7);
-  const price = 990 + (seed % 90) * 100;
-  return {
-    price,
-    originalPrice: Math.ceil(price * 1.25 / 100) * 100,
-    rating: (4.2 + (seed % 8) / 10).toFixed(1),
-    reviews: 12 + seed % 280,
-  };
-}
 
 function WinterLandscape() {
   return (
@@ -120,13 +106,14 @@ export default function InventoryProducts({ inventories, unavailable }: { invent
                     </div>
                     <div className={styles.productBody}>
                       <p className={styles.productLabel}>SEVER COLLECTION</p>
-                      <h4>{product.name}</h4>
+                      <h4><Link href={`/inventories/products/${encodeURIComponent(product.id)}`}>{product.name}</Link></h4>
                       <p className={styles.description}>{product.description || "An everyday find from your inventory."}</p>
                       <div className={styles.rating} aria-label={`Sample rating: ${product.rating} out of 5, ${product.reviews} reviews`}>
                         <span className={styles.stars} aria-hidden="true">★★★★★</span><span>{product.rating}</span><span className={styles.reviews}>({product.reviews})</span>
                       </div>
-                      <div className={styles.pricing}><strong>{rubles.format(product.price)}</strong><s>{rubles.format(product.originalPrice)}</s><span>−{Math.round((1 - product.price / product.originalPrice) * 100)}%</span></div>
+                      <div className={styles.pricing}><strong>{formatProductPrice(product.price)}</strong><s>{formatProductPrice(product.originalPrice)}</s><span>−{Math.round((1 - product.price / product.originalPrice) * 100)}%</span></div>
                       <p className={styles.priceNote}>Illustrative price · RUB</p>
+                      <Link className={styles.detailLink} href={`/inventories/products/${encodeURIComponent(product.id)}`} aria-label={`View ${product.name} and buy`}>View product <span aria-hidden="true">↗</span></Link>
                     </div>
                   </li>
                 ))}

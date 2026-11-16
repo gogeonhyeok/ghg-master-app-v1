@@ -3,7 +3,7 @@ jest.mock("server-only", () => ({}));
 jest.mock("mongodb", () => ({ ...jest.requireActual("mongodb"), MongoClient: jest.fn() }));
 
 import { Binary, MongoClient, ObjectId } from "mongodb";
-import { getInventories, getInventoryPhoto, INVENTORIES_COLLECTION, INVENTORIES_DATABASE } from "./data";
+import { getInventories, getInventory, getInventoryPhoto, INVENTORIES_COLLECTION, INVENTORIES_DATABASE } from "./data";
 
 const mongoGlobal = globalThis as typeof globalThis & { inventoriesMongo?: Promise<MongoClient> };
 const originalUri = process.env.MONGODB_URI;
@@ -117,5 +117,20 @@ test("fails before connecting when MongoDB is not configured", async () => {
   delete process.env.MONGODB_URI;
   delete process.env.MONGODB_URL;
   await expect(getInventories()).rejects.toThrow("MongoDB server configuration is missing.");
+  expect(MongoClient).not.toHaveBeenCalled();
+});
+
+test("loads a product directly by ObjectId without the list's 100-item limit", async () => {
+  const id = "507f1f77bcf86cd799439011";
+  const findOne = jest.fn().mockResolvedValue({ _id: new ObjectId(id), name: "Camera", description: "Studio kit", hasPhoto: true });
+  mongoGlobal.inventoriesMongo = Promise.resolve({ db: () => ({ collection: () => ({ findOne }) }) } as never);
+  expect(await getInventory(id)).toEqual({ id, name: "Camera", description: "Studio kit", createdDate: "", updatedDate: "", photo: `/inventories/${id}/photo` });
+  expect(findOne).toHaveBeenCalledWith({ _id: new ObjectId(id) }, expect.objectContaining({ maxTimeMS: 5000, projection: expect.objectContaining({ photoUrl: expect.any(Object), hasPhoto: expect.any(Object) }) }));
+  findOne.mockResolvedValueOnce(null);
+  expect(await getInventory(id)).toBeNull();
+});
+
+test("invalid product IDs never connect to MongoDB", async () => {
+  expect(await getInventory("not-an-object-id")).toBeNull();
   expect(MongoClient).not.toHaveBeenCalled();
 });

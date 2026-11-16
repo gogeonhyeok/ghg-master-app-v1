@@ -52,7 +52,8 @@ interrupted, **Check payment status** verifies that intent before another
 confirmation is allowed. The checkout never automatically creates a replacement
 payment. Intent credentials stay in component memory and POST bodies.
 
-Only sandbox keys and SGD card intents are supported by this checkout.
+The payment workspace uses sandbox keys and SGD card intents. The inventory
+product checkout uses the same sandbox integration with RUB card intents.
 Apple Pay and Google Pay use the same `card` payment method type; no additional
 API keys or intent types are needed. Wallet buttons appear above the card form
 when Stripe reports them as available. Wallet cancellation, validation errors,
@@ -115,6 +116,30 @@ would need a verified webhook handler and durable order records in Next.js.
 Implementation references: [create a PaymentIntent](https://docs.stripe.com/api/payment_intents/create),
 [retrieve a PaymentIntent](https://docs.stripe.com/api/payment_intents/retrieve),
 and [Stripe's Node.js SDK](https://github.com/stripe/stripe-node).
+
+## Inventory product purchases
+
+Each product links from `/inventories` to `/inventories/products/<ObjectId>`.
+The detail page reads that inventory directly, reuses its photo and description,
+and shares the collection's deterministic mock prices through
+`app/inventories/product-preview.ts`. The inventory theme also controls the
+embedded Stripe form. No additional dependencies or environment variables
+are needed beyond the test keys described above.
+
+Choose **Buy with Stripe · test mode** to mount the payment form. The browser
+posts only `{ productId }` to `/api/payments/stripe/intents`; the server checks
+the product exists and calculates its RUB amount in minor units. Amount,
+currency, and quantity overrides are rejected. The resulting PaymentIntent
+has `checkout: inventory-product` and its product ID in metadata. The browser
+checks the returned product, amount, and currency before showing Elements.
+Status requests include that product ID and the client secret; the server
+requires both to match the intent. The standalone `/payment` flow continues
+to accept an empty intent body and uses `STRIPE_DEMO_AMOUNT` in SGD.
+
+This is a one-item sandbox purchase: no real charge, order fulfillment,
+stock reservation, or inventory mutation occurs. Use the same Stripe test
+cards and HTTPS wallet setup as the workspace. Stripe account and payment
+method currency support still apply; see [supported currencies](https://docs.stripe.com/currencies).
 
 ## Checks
 

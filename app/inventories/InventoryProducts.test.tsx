@@ -14,6 +14,7 @@ test("filters the shared inventory by name and description and clears an empty s
   render(<InventoryProducts inventories={inventories} unavailable={false} />);
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
   expect(screen.getByRole("img", { name: "Camera" })).toHaveAttribute("src", "/camera.jpg");
+  expect(screen.getByRole("link", { name: "View Camera and buy" })).toHaveAttribute("href", "/inventories/products/camera");
   expect(screen.getByText(/Prices, discounts, and ratings are mock examples/)).toBeInTheDocument();
   const search = screen.getByRole("searchbox", { name: "Search products" });
   fireEvent.change(search, { target: { value: " WINTER " } });

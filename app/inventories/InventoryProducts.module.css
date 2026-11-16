@@ -80,6 +80,9 @@
 .pricing s { color: var(--store-muted); font-size: 10px; }
 .pricing > span { border-radius: 3px; padding: 2px 4px; background: var(--store-tint); color: var(--store-accent); font-size: 9px; font-weight: 700; }
 .priceNote { margin: 6px 0 0; color: var(--store-muted); font-size: 9px; }
+.detailLink { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--store-line); border-radius: 5px; color: var(--store-accent); background: var(--store-tint); font-size: 11px; font-weight: 650; }
+.detailLink:hover { border-color: var(--store-accent); }
+.productBody h4 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .disclaimer { display: flex; align-items: baseline; gap: 7px; margin: 22px 0 0; padding-top: 16px; border-top: 1px solid var(--store-line); color: var(--store-muted); font-size: 10px; line-height: 1.7; }
 .footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 28px; border-top: 1px solid var(--store-line); color: var(--store-muted); font-size: 10px; }
 .footer > span:first-child { color: var(--store-accent); font-weight: 600; }

@@ -95,5 +95,16 @@
 .stripeSuccess strong { color:var(--green); font-size:18px; }
 .stripeSuccess p { font-size:14px; line-height:1.6; }
 .stripeSuccess small { color:var(--muted); overflow-wrap:anywhere; }
+.embeddedCheckout { --ink:#182d43; --muted:#627184; --line:#d7e1ec; --green:#285fa2; --cream:#e6eef9; --surface:#fff; padding:26px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); color-scheme:light; scroll-margin-top:24px; }
+.embeddedCheckout[data-theme="dark"] { --ink:#eaf2fc; --muted:#a4b5c9; --line:#2e4056; --green:#a9ceff; --cream:#22364a; --surface:#172536; color-scheme:dark; }
+.embeddedCheckout .stripeIdentity { margin-bottom:16px; }
+.embeddedCheckout > h2 { margin:0; font-size:24px; font-weight:650; line-height:1.2; letter-spacing:-.04em; }
+.embeddedHint { margin:12px 0 22px; color:var(--muted); font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.embeddedCheckout .stripeSummary h3 { margin:0; font-size:18px; font-weight:600; overflow-wrap:anywhere; }
+.embeddedCheckout .stripeSummary { margin-top:24px; }
+.embeddedCheckout .stripePrimary { border-color:#285fa2; background:#285fa2; }
+.embeddedCheckout .stripePrimary:hover:not(:disabled) { background:#1b477c; }
+.embeddedCheckout[data-theme="dark"] .stripeError { color:#ffb4b4; border-color:#ffb4b440; background:#ffb4b40a; }
+.embeddedCheckout button:focus-visible { outline:3px solid var(--green); outline-offset:3px; }
 @media (max-width:850px) { .stripeSection { gap:32px; }.stripePanel { padding:24px; } }
 @media (max-width:680px) { .stripeSection { grid-template-columns:minmax(0,1fr); width:calc(100% - 32px); padding:36px 0; gap:30px; }.stripeIntro > p { max-width:none; }.testCard { max-width:none; }.stripePanel { padding:22px; }.stripeWelcome { min-height:280px; } }
