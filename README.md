@@ -10,6 +10,26 @@ The `/properties` page displays property transactions from the deployed Lambda
 with month/location filters, source coverage, USD estimates, sorting and pagination. Start with
 `/properties?month=2026-10`. See the [property page guide](app/properties/README.md).
 
+## Korean products
+
+Open `/inventories#korean-products` for the Korean products section below the
+inventory records and form. It shows the latest 100 Korean product announcements,
+ordered by `crawledAt` and `_id` descending, independently of inventory loading.
+The standalone `/korea/products` page shares the same listing. The server action in
+`app/korea/products/actions.ts` reads `ghg-master-api-v1.koreanProducts` directly
+using the shared connection in `lib/mongodb.ts`. It does not call the Lambda API.
+
+Set `MONGODB_URI` (or the existing `MONGODB_URL` fallback) in your local environment
+and app hosting configuration. Credentials remain on the server. Each page load
+reads the collection again; Refresh reloads the list. Korean originals, English
+translations, release dates, KRW prices, and HTTPS article links are displayed.
+Unknown dates/prices remain unknown, and an empty collection has a separate state
+from a failed database request. The existing `/korea` travel redirect is unchanged.
+
+```sh
+npm test -- --runInBand --watchman=false app/korea/products/actions.test.ts
+```
+
 ## Google sign-in and shared app bar
 
 The root layout displays the app bar on every page, with Google sign-in,

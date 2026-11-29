@@ -1,0 +1,35 @@
+.section {
+  --korea-ink: var(--ink, var(--home-text));
+  --korea-muted: var(--muted, var(--home-muted));
+  --korea-accent: var(--accent, var(--home-accent));
+  --korea-border: var(--line, var(--home-card-border));
+  --korea-surface: var(--card, var(--home-surface));
+  min-width: 0;
+  margin-top: 36px;
+  scroll-margin-top: calc(var(--app-bar-height, 80px) + 24px);
+  color: var(--korea-ink);
+}
+.sectionHeading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.sectionHeading h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.04em; }
+.sectionHeading p, .message p { margin: 8px 0 0; color: var(--korea-muted); font-size: 13px; line-height: 1.7; }
+.source { color: var(--korea-accent); }
+.button { display: inline-block; flex-shrink: 0; padding: 9px 16px; border: 1px solid var(--korea-border); border-radius: 6px; background: var(--korea-surface); color: var(--korea-ink); font-size: 13px; }
+.button:hover { border-color: var(--korea-accent); }
+.count { margin: 24px 0 14px; color: var(--korea-muted); font-size: 12px; }
+.tableScroll { overflow-x: auto; border: 1px solid var(--korea-border); border-radius: 8px; background: var(--korea-surface); }
+.table { width: 100%; min-width: 980px; border-collapse: collapse; text-align: left; font-size: 13px; }
+.table th, .table td { padding: 18px; vertical-align: top; border-bottom: 1px solid var(--korea-border); overflow-wrap: anywhere; }
+.table thead th { color: var(--korea-muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.table tbody th { min-width: 180px; max-width: 260px; font-weight: 600; }
+.table tbody tr:last-child th, .table tbody tr:last-child td { border-bottom: 0; }
+.description { width: 38%; min-width: 260px; line-height: 1.7; }
+.description p { margin: 0; }
+.table .translation { display: block; margin-top: 6px; color: var(--korea-muted); font-size: 12px; font-weight: 400; line-height: 1.65; }
+.nowrap, .source { white-space: nowrap; }
+.source:hover { text-decoration: underline; text-underline-offset: 3px; }
+.message { margin-top: 28px; padding: 40px 24px; border: 1px solid var(--korea-border); border-radius: 8px; background: var(--korea-surface); text-align: center; }
+.message h3 { margin: 0; font-size: 20px; font-weight: 600; }
+.message .button { margin-top: 20px; }
+.section a:focus-visible, .tableScroll:focus-visible { outline: 2px solid var(--korea-accent); outline-offset: 4px; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 600px) { .sectionHeading { gap: 12px; } .sectionHeading h2 { font-size: 22px; } }

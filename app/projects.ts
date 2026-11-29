@@ -9,6 +9,7 @@ export const projects: Project[] = [
   { href: "/frogchat", label: "Frogchat", description: "Hop into a shared pond and chat with other frogs", accent: "#8fb96a" },
   { href: "/kamponglah", label: "Kamponglah", description: "Share everyday neighbourhood gripes in Singapore", accent: "#ac6344" },
   { href: "/inventories", label: "Inventories", description: "Create and browse MongoDB inventory records", accent: "#93c46e" },
+  { href: "/inventories#korean-products", label: "Korean products", description: "Browse Korean product announcements and English translations", accent: "#d3ab8b" },
   { href: "/jobs", label: "Jobs", description: "Explore Singapore IT roles and remote part-time jobs across industries", accent: "#b9e3c8" },
   { href: "/properties", label: "Properties", description: "Explore property transactions in Singapore, South Korea and Taiwan", accent: "#c4b1f6" },
   { href: "/companies", label: "Companies", description: "Browse registered local companies in Singapore from ACRA public records", accent: "#a3d8c8" },

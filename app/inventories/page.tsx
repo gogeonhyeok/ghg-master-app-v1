@@ -5,11 +5,13 @@ import InventoryForm from "./InventoryForm";
 import InventoryProducts from "./InventoryProducts";
 import InventoryTheme, { InventoryThemeToggle } from "./InventoryTheme";
 import { getInventories } from "./data";
+import { getKoreanProducts } from "../korea/products/actions";
+import KoreanProductsSection from "../korea/products/ProductsSection";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "Inventories | Go Gun Hyuk",
-  description: "Browse a winter-inspired product collection and manage your inventory records.",
+  description: "Browse inventory records and Korean food and drink product announcements.",
 };
 
 export const runtime = "nodejs";
@@ -25,6 +27,7 @@ function formatDate(value: string): string {
 }
 
 export default async function InventoriesPage() {
+  const koreanProductsRequest = getKoreanProducts();
   let inventories: Awaited<ReturnType<typeof getInventories>> = [];
   let unavailable = false;
 
@@ -34,6 +37,7 @@ export default async function InventoriesPage() {
     unavailable = true;
     console.warn("Inventories could not be loaded. Check the MongoDB configuration and connectivity.");
   }
+  const koreanProducts = await koreanProductsRequest;
 
   return (
     <InventoryTheme>
@@ -49,7 +53,7 @@ export default async function InventoriesPage() {
 
         <header className={styles.header}>
           <h1>Inventories</h1>
-          <p className={styles.intro}>Browse and manage your inventory.</p>
+          <p className={styles.intro}>Browse your inventory and the latest Korean products.</p>
         </header>
 
         <InventoryProducts inventories={inventories} unavailable={unavailable} />
@@ -99,6 +103,7 @@ export default async function InventoriesPage() {
           )}
         </section>
         <InventoryForm />
+        <KoreanProductsSection result={koreanProducts} />
       </article>
     </InventoryTheme>
   );
