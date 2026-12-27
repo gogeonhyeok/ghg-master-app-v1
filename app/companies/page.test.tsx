@@ -1,4 +1,5 @@
 jest.mock("./data", () => ({ getCompanies: jest.fn() }));
+jest.mock("./sgx-data", () => ({ getSgxCompanies: jest.fn() }));
 
 import { render, screen, within } from "@testing-library/react";
 import { getCompanies } from "./data";
