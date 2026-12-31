@@ -46,9 +46,11 @@ The expected API response is `{ page, size, total, companies }`. Each company ha
 The response is validated before rendering and fetched without caching, with a
 25-second timeout. The directory includes registered local companies only.
 
-Until the Lambda route is deployed, the page shows an unavailable state with a
-retry link. It also handles service errors, timeouts, malformed data and empty
-pages without showing fabricated records or internal error details.
+The page shows an unavailable state with a retry link for service errors,
+timeouts and malformed data. Failed requests are logged on the Next.js server
+with the `[companies]` prefix; upstream HTTP failures include their status code.
+Internal error details are not displayed in the browser. Empty results have a
+separate state.
 
 Run `npm test -- --runInBand --watchman=false app/companies` for fixture-based
 data and page tests; these do not require a deployed Lambda.

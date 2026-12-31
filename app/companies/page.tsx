@@ -21,7 +21,10 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const query = await searchParams;
   const isSgx = query.source === "sgx";
   const { page, size, entityName, invalidSearch } = parseCompaniesQuery(query);
-  const data = isSgx || invalidSearch ? null : await getCompanies(page, size, entityName).catch(() => null);
+  const data = isSgx || invalidSearch ? null : await getCompanies(page, size, entityName).catch((error: unknown) => {
+    console.error("[companies] Failed to load the company directory", error);
+    return null;
+  });
   const sgxData = isSgx ? await getSgxCompanies(page, size).catch(() => null) : null;
   const href = companiesUrl(page, size, entityName);
   return (

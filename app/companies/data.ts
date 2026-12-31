@@ -29,7 +29,7 @@ export async function getCompanies(page = 1, size = 25, entityName = ""): Promis
   const response = await fetch(url.toString(), {
     headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(25000),
   });
-  if (!response.ok) throw new Error("Company data is unavailable.");
+  if (!response.ok) throw new Error("Company data is unavailable.", { cause: { status: response.status } });
   const payload: unknown = await response.json();
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Invalid companies response");
   const data = payload as Record<string, unknown>;
